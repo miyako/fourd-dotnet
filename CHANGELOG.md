@@ -2,7 +2,7 @@
 
 ## 0.1.0
 
-The first version, on top of [SQLlib_4D](https://github.com/miyako/SQLlib_4D).
+The first version, on top of [SQLlib_4D](https://github.com/miyako/SQLlib_4D) 2.0.1.
 
 - An ADO.NET provider for .NET 8 and .NET 10: connections, commands, parameters,
   readers, transactions, batches, data sources, a factory and schema collections.
