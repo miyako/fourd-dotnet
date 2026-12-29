@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks> <!-- for the code that LibraryImport generates -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+
+    <PackageId>Fourd.Data</PackageId>
+    <Description>ADO.NET provider for the SQL server built into 4D. Includes its native library; nothing else to install.</Description>
+    <PackageTags>4D;4th Dimension;ADO.NET;SQL;database;provider;Dapper</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://github.com/miyako/fourd-dotnet</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/miyako/fourd-dotnet</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReleaseNotes>https://github.com/miyako/fourd-dotnet/blob/main/CHANGELOG.md</PackageReleaseNotes>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+
+    <!-- Holds osx-arm64/libfourdnative.dylib and so on; see scripts/build-native.sh. -->
+    <NativeLibraries Condition="'$(NativeLibraries)' == ''">$(MSBuildThisFileDirectory)../../artifacts/native/</NativeLibraries>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Fourd.Data.Tests" />
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="3.3.4" PrivateAssets="all" />
+    <AdditionalFiles Include="PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="$(NativeLibraries)*/*.dylib;$(NativeLibraries)*/*.so;$(NativeLibraries)*/*.dll">
+      <Pack>true</Pack>
+      <PackagePath>runtimes/%(RecursiveDir)native/%(Filename)%(Extension)</PackagePath>
+      <Visible>false</Visible>
+    </None>
+    <!-- A package brings the library for the right platform; projects of this repository get that of the machine. -->
+    <None Include="$(NativeLibraries)$(NETCoreSdkPortableRuntimeIdentifier)/*" CopyToOutputDirectory="PreserveNewest" Link="%(Filename)%(Extension)" Visible="false" />
+    <None Include="../../README.md;../../THIRD_PARTY_NOTICES.md;../../LICENSE" Pack="true" PackagePath="/" Visible="false" />
+  </ItemGroup>
+</Project>

@@ -1,6 +1,6 @@
 # Fourd.Data (repository fourd-dotnet): an ADO.NET provider for 4D
 
-Status: specification for 0.1.0. Live test port: **19833**.
+Status: specification for 0.1.0, corrected where 4D 21.2 or .NET proved it wrong. Live test port: **19833**.
 
 ## 1. Why
 
@@ -18,9 +18,10 @@ Not in 0.1: .NET Framework (consider `netstandard2.0` once the core is stable, a
 
 ## 3. Architecture
 
-- `src/Fourd.Data`: managed code. `src/native`: a small C shim, `fourdnative`, that links SQLlib_4D and OpenSSL statically and exports a flat, versioned C interface (`fdn_connect`, `fdn_execute`, `fdn_fetch_page`, `fdn_close_result`, `fdn_abort`, …). The managed side checks the shim's version at load.
+- `src/Fourd.Data`: managed code. `src/native`: a small C shim, `fourdnative`, that links SQLlib_4D and OpenSSL statically and exports a flat, versioned C interface (`fdn_connect`, `fdn_execute`, `fdn_page_next`, `fdn_page_read`, `fdn_abort`, …). The managed side checks the shim's version at load.
 - Interop through `LibraryImport`, `SafeHandle` for every native object, no `unsafe` in public signatures. Compatible with trimming and Native AOT.
-- A page is handed over as one buffer plus an offset table, and decoded in managed code: one interop call per page, not per cell. Measure it.
+- A page is handed over as one buffer plus an offset table, and decoded in managed code: two interop calls per page, not per cell. The first tells the size, the second fills managed arrays, which saves a copy and native memory to free. Measured on 10,000 rows of 5 columns from 4D 21.2 on the same Mac: 176, 121 and 110 ms with pages of 100, 1,000 and 10,000 rows, of which decoding all 50,000 cells takes about 2 ms. What is left is the server and the unbuffered reads of SQLlib_4D.
+- A connection has one result at a time, so the result lives in the native connection and one `SafeHandle` is enough.
 - Native files travel in the package under `runtimes/{win-x64,osx-arm64,osx-x64,linux-x64,linux-arm64}/native`.
 
 **Async.** The C library blocks. `OpenAsync`, `ExecuteReaderAsync` and `ReadAsync` run the native call on a worker thread, while rows of a page already in memory complete synchronously. The documentation says so. Cancellation closes the socket, which breaks the connection; the pool then discards it. `CommandTimeout` works the same way.
@@ -43,7 +44,9 @@ while (await reader.ReadAsync())
 - Parameters `@name` and `?`; not both. A list value is not expanded; Dapper does that itself.
 - Connection string: `Host, Port, Username, Password, Connect Timeout, Read Timeout, Page Size, Image Types, SslMode, Ssl CA, Ssl Cert, Ssl Key, Ssl Hostname, Pooling, Minimum Pool Size, Maximum Pool Size, Connection Idle Lifetime, Persist Security Info`. The password disappears from `ConnectionString` after opening unless `Persist Security Info=true`.
 - One open reader per connection. SQLlib_4D could do more, but the ADO.NET contract and the pool are simpler this way; a second command throws `InvalidOperationException` with a clear text.
-- `BeginTransaction` accepts `Unspecified` and the level 4D really has; others throw `NotSupportedException`. `Dispose` without `Commit` rolls back.
+- A command may hold several statements, separated by semicolons. 4D takes one per request, so they are sent one after another; `NextResult` moves on.
+- `BeginTransaction` accepts `Unspecified` and the level 4D really has; others throw `NotSupportedException`. `Dispose` without `Commit` rolls back. The level is `ReadCommitted` (no dirty reads, but non-repeatable ones, seen in 4D 21.2).
+- 4D ends a transaction silently when a statement in it fails, and saves what follows at once. So after an error in a transaction, every statement and `Commit` fail with SqlState `25P02` until it is rolled back.
 - `CommandType.StoredProcedure` throws; `ExecuteScalar`, `ExecuteNonQuery` (−1 for SELECT), `CommandBehavior.SchemaOnly/SingleRow/CloseConnection/SequentialAccess` with `GetStream`, `GetTextReader`.
 - `FourdException.SqlState`, `.Number`, `.IsTransient` (connection failures only).
 
@@ -61,7 +64,7 @@ while (await reader.ReadAsync())
 | Date | `DateTime` (Kind Unspecified) | `DateOnly`; empty date is `DBNull` |
 | Time | `TimeSpan` | `TimeOnly` if under a day |
 | BLOB, Picture | `byte[]` | `Stream`, `ReadOnlyMemory<byte>` |
-| Object | `byte[]` | JSON through `CAST` |
+| Object | `byte[]` | JSON through `CAST` in the query |
 
 `DateTimeOffset` parameters are refused rather than shifted silently. `GetSchemaTable`, `GetColumnSchema`, and `GetSchema` for `MetaDataCollections, DataTypes, Restrictions, ReservedWords, Tables, Views, Columns, Indexes, IndexColumns, ForeignKeys`.
 
@@ -118,13 +121,16 @@ From PDO_4D (tested against 4D 21.2) and tabularis-4d. Confirm each point agains
 
 - Identifiers are quoted with brackets: `[order date]`. Double quotes and backticks are errors. Strings use single quotes, doubled inside; a backslash is an ordinary character.
 - Column names come back in capitals, unless `*` or an alias is used: `SELECT name AS [name]`.
+- `SELECT` without `FROM`, `UNION`, `SELECT NULL` and `CAST(NULL AS …)` are syntax errors (1301). `NULLIF(1, 1)` gives a NULL.
 - `SELECT … LIMIT n OFFSET m` works. Derived tables (`FROM (SELECT …)`) cannot be parsed. Joins, subqueries in predicates, views and `CAST` exist. Probe anything else before relying on it, and record the result in the repository.
 - Placeholders are `?`. A scanner that rewrites named ones has to skip strings, `[names]`, `--` and `/* */` comments.
 - One statement per request. No generated-key retrieval: there is no equivalent of last insert id.
 - `COUNT(*)` can be NULL instead of 0 when nothing matches.
-- Transactions: `START TRANSACTION`, `COMMIT TRANSACTION`, `ROLLBACK TRANSACTION`. Isolation levels cannot be chosen. A server has one database; there is no `USE`.
+- Transactions: `START TRANSACTION`, `COMMIT TRANSACTION`, `ROLLBACK TRANSACTION`. They can be nested; a ROLLBACK or COMMIT too many succeeds. **A failed statement ends the transaction without notice, and the statements after it are saved at once.** Isolation levels cannot be chosen. A server has one database; there is no `USE`.
 - Rolling back the first record a table ever had leaves the table unreadable (4D 21.2; a server error, 1220).
 - A `UNIQUE` column in a table without a primary key rejects every insert with 1248; `PRIMARY KEY` works.
+- An expression that fails in a row beyond the first page (such as a division by zero) crashes the 4D 21.2 server at FETCH-RESULT, whatever the client.
+- Out of range is 1214, but a REAL put into an INT is truncated, and so is text too long for its VARCHAR.
 - DDL locks the schema: parallel DDL fails with 1208 or 1167.
 
 **Values**
@@ -140,18 +146,20 @@ From PDO_4D (tested against 4D 21.2) and tabularis-4d. Confirm each point agains
 | Time | `VK_DURATION` | Milliseconds; may exceed 24 h |
 | BLOB, Picture | `VK_BLOB`, `VK_IMAGE` | Bytes. A picture whose format is not requested arrives as NULL |
 | Object | `VK_BLOB_OBJ` | 4D's own binary encoding; `CAST(field AS VARCHAR)` gives JSON |
-| (float) | `VK_FLOAT` | Not decoded; report it as unsupported and suggest a CAST |
+| (float) | `VK_FLOAT` | Not decoded. FLOAT columns arrive as `VK_REAL`, so it was never seen |
+
+Empty TEXT and BLOB values are stored as NULL; an empty VARCHAR stays empty. The literal `'0000-00-00'` is refused (1503).
 
 **Parameters**
 
-- NULL has to be sent with a type 4D accepts in that place; `WHERE x = NULL` is not a match, as in all SQL.
+- Binding a NULL fails (1110), so Fourd.Data writes `NULL` into the statement in place of the placeholder; `WHERE x = NULL` is not a match, as in all SQL.
 - 4D does not convert between text and numbers (1108, 1111, 1124). A typed host language sends native types and leaves it at that. A driver that receives everything as text retries with the other type, as PDO_4D does.
 - `IMAGE` and object values cannot be bound. Dates and times are bound as text (`2024-02-29`, `08:30:00`) or as `VK_TIMESTAMP`; test both against 4D and use the one that works everywhere.
 
 **Catalogue**
 
 - `_USER_TABLES(TABLE_NAME, TEMPORARY, …)`, `_USER_VIEWS(VIEW_NAME, …)`
-- `_USER_COLUMNS(TABLE_NAME, COLUMN_NAME, DATA_TYPE, DATA_LENGTH, NULLABLE, AUTOINCREMENT, AUTOGENERATE, COLUMN_ID)`; DATA_TYPE is 1 BOOLEAN, 3 SMALLINT, 4 INT, 5 INT64, 6 REAL, 7 FLOAT, 8 DATE, 9 TIME, 10 VARCHAR, 12 PICTURE, 14 TEXT, 18 BLOB, 21 OBJECT
+- `_USER_COLUMNS(TABLE_NAME, COLUMN_NAME, DATA_TYPE, DATA_LENGTH, NULLABLE, AUTOINCREMENT, AUTOGENERATE, COLUMN_ID)`; DATA_TYPE is 1 BOOLEAN, 3 SMALLINT, 4 INT, 5 INT64, 6 REAL, 7 FLOAT, 2 BYTE, 8 DATE, 9 TIME, 10 VARCHAR, 12 PICTURE, 13 UUID, 14 TEXT, 18 BLOB, 21 OBJECT
 - `_USER_CONSTRAINTS(CONSTRAINT_ID, CONSTRAINT_NAME, CONSTRAINT_TYPE, TABLE_NAME, RELATED_TABLE_NAME, DELETE_RULE)`; type P primary, R foreign
 - `_USER_CONS_COLUMNS(CONSTRAINT_ID, TABLE_NAME, COLUMN_NAME, COLUMN_POSITION, RELATED_COLUMN_NAME)`
 - `_USER_INDEXES(INDEX_ID, INDEX_NAME, TABLE_NAME, UNIQUENESS)`, `_USER_IND_COLUMNS(INDEX_ID, TABLE_NAME, COLUMN_NAME, COLUMN_POSITION)`
@@ -165,12 +173,13 @@ From PDO_4D (tested against 4D 21.2) and tabularis-4d. Confirm each point agains
 | 1108, 1111, 1124 | HY004, HY105, HY004 | Incompatible types |
 | 1110 | 07002 | Wrong number of parameters |
 | 1113 | 22012 | Division by zero |
-| 1134 | 23000 | Column does not allow NULL |
+| 1134 | 23000 | Column does not allow NULL (4D 21.2 answers 1248) |
 | 1136 | 42S01 | Table exists |
 | 1203 | HYC00 | Not implemented by 4D |
 | 1214 | 22003 | Out of range |
-| 1248 | 23000 | Duplicate value |
-| 1301 | 42000 | Syntax error, often a reserved word that needs brackets |
+| 1208, 1221 | 40001 | The schema is locked by other DDL; the record is locked |
+| 1248 | 23000 | Duplicate value, missing foreign key, NULL in a column that forbids it |
+| 1301 | 42000 | Syntax error, often a reserved word that needs brackets, or an unknown function |
 | none (library −1) | 08001 / 08S01 | Cannot connect / connection lost. After 08S01 the connection is unusable |
 
 ## A.4 Tests

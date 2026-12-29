@@ -1,0 +1,4 @@
+C LOGIN\r\nUSER-NAME-BASE64:RGVzaWduZXI=\r\nUSER-PASSWORD-BASE64:\r\nPREFERRED-IMAGE-TYPES:\r\nREPLY-WITH-BASE64-TEXT:Y\r\nPROTOCOL-VERSION:13.0\r\n\r\n
+S OK\r\nServer-Version:13.0\r\nServer-Name:4D SQL Server\r\nProtocol-Version:13.0\r\n\r\n
+C EXECUTE-STATEMENT\r\nSTATEMENT-BASE64:U0VMRUNUIGRheSBGUk9NIFR5cGVz\r\nOutput-Mode:release\r\nFIRST-PAGE-SIZE:100\r\n\r\n
+S OK\r\nStatement-ID:1\r\nCommand-Count:1\r\nResult-Type:Result-Set \r\nColumn-Count:1 \r\nRow-Count:1 \r\nColumn-Types:VK_TIME \r\nColumn-Aliases-Base64:W0RBWV0g\r\nColumn-Updateability:N \r\nRow-Count-Sent:1\r\n\r\n1\000\000\000\000\000\000\000\000

@@ -1,0 +1,8 @@
+C LOGIN\r\nUSER-NAME-BASE64:RGVzaWduZXI=\r\nUSER-PASSWORD-BASE64:\r\nPREFERRED-IMAGE-TYPES:\r\nREPLY-WITH-BASE64-TEXT:Y\r\nPROTOCOL-VERSION:13.0\r\n\r\n
+S OK\r\nServer-Version:13.0\r\nServer-Name:4D SQL Server\r\nProtocol-Version:13.0\r\n\r\n
+C EXECUTE-STATEMENT\r\nSTATEMENT-BASE64:U0VMRUNUIDYgLyBpZCBGUk9NIFRfTEFURSBPUkRFUiBCWSBpZCBERVND\r\nOutput-Mode:release\r\nFIRST-PAGE-SIZE:2\r\n\r\n
+S OK\r\nStatement-ID:7\r\nCommand-Count:1\r\nResult-Type:Result-Set \r\nColumn-Count:1 \r\nRow-Count:4 \r\nColumn-Types:VK_REAL \r\nColumn-Aliases-Base64:PGV4cHJlc3Npb24+IA==\r\nColumn-Updateability:N \r\nRow-Count-Sent:2\r\n\r\n1\000\000\000\000\000\000\000@1\000\000\000\000\000\000\010@
+C FETCH-RESULT\r\nSTATEMENT-ID:7\r\nCOMMAND-INDEX:000\r\nFIRST-ROW-INDEX:2\r\nLAST-ROW-INDEX:3\r\nOUTPUT-MODE:RELEASE\r\n\r\n
+S OK\r\n\r\n1\000\000\000\000\000\000\030@\377Y\004\000\000
+C EXECUTE-STATEMENT\r\nSTATEMENT-BASE64:RFJPUCBUQUJMRSBUX0xBVEU=\r\nOutput-Mode:release\r\nFIRST-PAGE-SIZE:2\r\n\r\n
+S OK\r\nStatement-ID:8\r\nCommand-Count:1\r\nResult-Type:Update-Count \r\nColumn-Count:1 \r\nRow-Count:1 \r\nColumn-Types:VK_LONG8 \r\nColumn-Aliases-Base64:W1VwZGF0ZSBDb3VudF0g\r\nColumn-Updateability:\r\nRow-Count-Sent:1\r\n\r\n\001\000\000\000\000\000\000\000

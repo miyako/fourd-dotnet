@@ -1,0 +1,298 @@
+#nullable enable
+Fourd.Data.FourdBatch
+Fourd.Data.FourdBatch.BatchCommands.get -> Fourd.Data.FourdBatchCommandCollection!
+Fourd.Data.FourdBatch.Connection.get -> Fourd.Data.FourdConnection?
+Fourd.Data.FourdBatch.Connection.set -> void
+Fourd.Data.FourdBatch.ExecuteReader(System.Data.CommandBehavior behavior = System.Data.CommandBehavior.Default) -> Fourd.Data.FourdDataReader!
+Fourd.Data.FourdBatch.FourdBatch() -> void
+Fourd.Data.FourdBatch.FourdBatch(Fourd.Data.FourdConnection? connection, Fourd.Data.FourdTransaction? transaction = null) -> void
+Fourd.Data.FourdBatch.Transaction.get -> Fourd.Data.FourdTransaction?
+Fourd.Data.FourdBatch.Transaction.set -> void
+Fourd.Data.FourdBatchCommand
+Fourd.Data.FourdBatchCommand.FourdBatchCommand() -> void
+Fourd.Data.FourdBatchCommand.FourdBatchCommand(string? commandText) -> void
+Fourd.Data.FourdBatchCommand.Parameters.get -> Fourd.Data.FourdParameterCollection!
+Fourd.Data.FourdBatchCommandCollection
+Fourd.Data.FourdCommand
+Fourd.Data.FourdCommand.Connection.get -> Fourd.Data.FourdConnection?
+Fourd.Data.FourdCommand.Connection.set -> void
+Fourd.Data.FourdCommand.CreateParameter() -> Fourd.Data.FourdParameter!
+Fourd.Data.FourdCommand.ExecuteReader(System.Data.CommandBehavior behavior = System.Data.CommandBehavior.Default) -> Fourd.Data.FourdDataReader!
+Fourd.Data.FourdCommand.ExecuteReaderAsync(System.Data.CommandBehavior behavior = System.Data.CommandBehavior.Default, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Fourd.Data.FourdDataReader!>!
+Fourd.Data.FourdCommand.ExecuteReaderAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Fourd.Data.FourdDataReader!>!
+Fourd.Data.FourdCommand.FourdCommand() -> void
+Fourd.Data.FourdCommand.FourdCommand(string? commandText, Fourd.Data.FourdConnection? connection = null, Fourd.Data.FourdTransaction? transaction = null) -> void
+Fourd.Data.FourdCommand.Parameters.get -> Fourd.Data.FourdParameterCollection!
+Fourd.Data.FourdCommand.Transaction.get -> Fourd.Data.FourdTransaction?
+Fourd.Data.FourdCommand.Transaction.set -> void
+Fourd.Data.FourdConnection
+Fourd.Data.FourdConnection.BeginTransaction() -> Fourd.Data.FourdTransaction!
+Fourd.Data.FourdConnection.BeginTransaction(System.Data.IsolationLevel isolationLevel) -> Fourd.Data.FourdTransaction!
+Fourd.Data.FourdConnection.CreateBatch() -> Fourd.Data.FourdBatch!
+Fourd.Data.FourdConnection.CreateCommand() -> Fourd.Data.FourdCommand!
+Fourd.Data.FourdConnection.FourdConnection() -> void
+Fourd.Data.FourdConnection.FourdConnection(string? connectionString) -> void
+Fourd.Data.FourdConnection.IsEncrypted.get -> bool
+Fourd.Data.FourdConnectionStringBuilder
+Fourd.Data.FourdConnectionStringBuilder.ConnectionIdleLifetime.get -> int
+Fourd.Data.FourdConnectionStringBuilder.ConnectionIdleLifetime.set -> void
+Fourd.Data.FourdConnectionStringBuilder.ConnectTimeout.get -> int
+Fourd.Data.FourdConnectionStringBuilder.ConnectTimeout.set -> void
+Fourd.Data.FourdConnectionStringBuilder.FourdConnectionStringBuilder() -> void
+Fourd.Data.FourdConnectionStringBuilder.FourdConnectionStringBuilder(string? connectionString) -> void
+Fourd.Data.FourdConnectionStringBuilder.Host.get -> string!
+Fourd.Data.FourdConnectionStringBuilder.Host.set -> void
+Fourd.Data.FourdConnectionStringBuilder.ImageTypes.get -> string!
+Fourd.Data.FourdConnectionStringBuilder.ImageTypes.set -> void
+Fourd.Data.FourdConnectionStringBuilder.MaximumPoolSize.get -> int
+Fourd.Data.FourdConnectionStringBuilder.MaximumPoolSize.set -> void
+Fourd.Data.FourdConnectionStringBuilder.MinimumPoolSize.get -> int
+Fourd.Data.FourdConnectionStringBuilder.MinimumPoolSize.set -> void
+Fourd.Data.FourdConnectionStringBuilder.PageSize.get -> int
+Fourd.Data.FourdConnectionStringBuilder.PageSize.set -> void
+Fourd.Data.FourdConnectionStringBuilder.Password.get -> string!
+Fourd.Data.FourdConnectionStringBuilder.Password.set -> void
+Fourd.Data.FourdConnectionStringBuilder.PersistSecurityInfo.get -> bool
+Fourd.Data.FourdConnectionStringBuilder.PersistSecurityInfo.set -> void
+Fourd.Data.FourdConnectionStringBuilder.Pooling.get -> bool
+Fourd.Data.FourdConnectionStringBuilder.Pooling.set -> void
+Fourd.Data.FourdConnectionStringBuilder.Port.get -> int
+Fourd.Data.FourdConnectionStringBuilder.Port.set -> void
+Fourd.Data.FourdConnectionStringBuilder.ReadTimeout.get -> int
+Fourd.Data.FourdConnectionStringBuilder.ReadTimeout.set -> void
+Fourd.Data.FourdConnectionStringBuilder.SslCa.get -> string!
+Fourd.Data.FourdConnectionStringBuilder.SslCa.set -> void
+Fourd.Data.FourdConnectionStringBuilder.SslCert.get -> string!
+Fourd.Data.FourdConnectionStringBuilder.SslCert.set -> void
+Fourd.Data.FourdConnectionStringBuilder.SslHostname.get -> string!
+Fourd.Data.FourdConnectionStringBuilder.SslHostname.set -> void
+Fourd.Data.FourdConnectionStringBuilder.SslKey.get -> string!
+Fourd.Data.FourdConnectionStringBuilder.SslKey.set -> void
+Fourd.Data.FourdConnectionStringBuilder.SslMode.get -> Fourd.Data.FourdSslMode
+Fourd.Data.FourdConnectionStringBuilder.SslMode.set -> void
+Fourd.Data.FourdConnectionStringBuilder.Username.get -> string!
+Fourd.Data.FourdConnectionStringBuilder.Username.set -> void
+Fourd.Data.FourdDataAdapter
+Fourd.Data.FourdDataAdapter.FourdDataAdapter() -> void
+Fourd.Data.FourdDataAdapter.FourdDataAdapter(Fourd.Data.FourdCommand! selectCommand) -> void
+Fourd.Data.FourdDataAdapter.FourdDataAdapter(string! selectCommandText, Fourd.Data.FourdConnection! connection) -> void
+Fourd.Data.FourdDataReader
+Fourd.Data.FourdDataReader.GetColumnSchema() -> System.Collections.ObjectModel.ReadOnlyCollection<System.Data.Common.DbColumn!>!
+Fourd.Data.FourdDataReader.GetTimeSpan(int ordinal) -> System.TimeSpan
+Fourd.Data.FourdDataSource
+Fourd.Data.FourdDataSource.Clear() -> void
+Fourd.Data.FourdDataSource.CreateConnection() -> Fourd.Data.FourdConnection!
+Fourd.Data.FourdDataSource.FourdDataSource(string! connectionString) -> void
+Fourd.Data.FourdDataSource.OpenConnection() -> Fourd.Data.FourdConnection!
+Fourd.Data.FourdDataSource.OpenConnectionAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Fourd.Data.FourdConnection!>
+Fourd.Data.FourdDbColumn
+Fourd.Data.FourdDbColumn.FourdDbType.get -> Fourd.Data.FourdDbType
+Fourd.Data.FourdDbType
+Fourd.Data.FourdDbType.BigInt = 4 -> Fourd.Data.FourdDbType
+Fourd.Data.FourdDbType.Blob = 13 -> Fourd.Data.FourdDbType
+Fourd.Data.FourdDbType.Boolean = 1 -> Fourd.Data.FourdDbType
+Fourd.Data.FourdDbType.Date = 7 -> Fourd.Data.FourdDbType
+Fourd.Data.FourdDbType.Float = 6 -> Fourd.Data.FourdDbType
+Fourd.Data.FourdDbType.Integer = 3 -> Fourd.Data.FourdDbType
+Fourd.Data.FourdDbType.Interval = 9 -> Fourd.Data.FourdDbType
+Fourd.Data.FourdDbType.Object = 15 -> Fourd.Data.FourdDbType
+Fourd.Data.FourdDbType.Picture = 14 -> Fourd.Data.FourdDbType
+Fourd.Data.FourdDbType.Real = 5 -> Fourd.Data.FourdDbType
+Fourd.Data.FourdDbType.SmallInt = 2 -> Fourd.Data.FourdDbType
+Fourd.Data.FourdDbType.Text = 11 -> Fourd.Data.FourdDbType
+Fourd.Data.FourdDbType.Timestamp = 8 -> Fourd.Data.FourdDbType
+Fourd.Data.FourdDbType.Unknown = 0 -> Fourd.Data.FourdDbType
+Fourd.Data.FourdDbType.Uuid = 12 -> Fourd.Data.FourdDbType
+Fourd.Data.FourdDbType.VarChar = 10 -> Fourd.Data.FourdDbType
+Fourd.Data.FourdException
+Fourd.Data.FourdException.Number.get -> int
+Fourd.Data.FourdFactory
+Fourd.Data.FourdParameter
+Fourd.Data.FourdParameter.FourdDbType.get -> Fourd.Data.FourdDbType
+Fourd.Data.FourdParameter.FourdDbType.set -> void
+Fourd.Data.FourdParameter.FourdParameter() -> void
+Fourd.Data.FourdParameter.FourdParameter(string? parameterName, Fourd.Data.FourdDbType type, object? value) -> void
+Fourd.Data.FourdParameter.FourdParameter(string? parameterName, object? value) -> void
+Fourd.Data.FourdParameterCollection
+Fourd.Data.FourdParameterCollection.Add(Fourd.Data.FourdParameter! parameter) -> Fourd.Data.FourdParameter!
+Fourd.Data.FourdParameterCollection.AddWithValue(string? parameterName, object? value) -> Fourd.Data.FourdParameter!
+Fourd.Data.FourdParameterCollection.this[int index].get -> Fourd.Data.FourdParameter!
+Fourd.Data.FourdParameterCollection.this[int index].set -> void
+Fourd.Data.FourdParameterCollection.this[string! parameterName].get -> Fourd.Data.FourdParameter!
+Fourd.Data.FourdParameterCollection.this[string! parameterName].set -> void
+Fourd.Data.FourdSslMode
+Fourd.Data.FourdSslMode.Disabled = 0 -> Fourd.Data.FourdSslMode
+Fourd.Data.FourdSslMode.Preferred = 1 -> Fourd.Data.FourdSslMode
+Fourd.Data.FourdSslMode.Required = 2 -> Fourd.Data.FourdSslMode
+Fourd.Data.FourdSslMode.VerifyCA = 3 -> Fourd.Data.FourdSslMode
+Fourd.Data.FourdSslMode.VerifyFull = 4 -> Fourd.Data.FourdSslMode
+Fourd.Data.FourdTransaction
+Fourd.Data.FourdTransaction.Connection.get -> Fourd.Data.FourdConnection?
+override Fourd.Data.FourdBatch.Cancel() -> void
+override Fourd.Data.FourdBatch.ExecuteNonQuery() -> int
+override Fourd.Data.FourdBatch.ExecuteNonQueryAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+override Fourd.Data.FourdBatch.ExecuteScalar() -> object?
+override Fourd.Data.FourdBatch.ExecuteScalarAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<object?>!
+override Fourd.Data.FourdBatch.Prepare() -> void
+override Fourd.Data.FourdBatch.PrepareAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+override Fourd.Data.FourdBatch.Timeout.get -> int
+override Fourd.Data.FourdBatch.Timeout.set -> void
+override Fourd.Data.FourdBatchCommand.CanCreateParameter.get -> bool
+override Fourd.Data.FourdBatchCommand.CommandText.get -> string!
+override Fourd.Data.FourdBatchCommand.CommandText.set -> void
+override Fourd.Data.FourdBatchCommand.CommandType.get -> System.Data.CommandType
+override Fourd.Data.FourdBatchCommand.CommandType.set -> void
+override Fourd.Data.FourdBatchCommand.CreateParameter() -> System.Data.Common.DbParameter!
+override Fourd.Data.FourdBatchCommand.RecordsAffected.get -> int
+override Fourd.Data.FourdBatchCommandCollection.Add(System.Data.Common.DbBatchCommand! item) -> void
+override Fourd.Data.FourdBatchCommandCollection.Clear() -> void
+override Fourd.Data.FourdBatchCommandCollection.Contains(System.Data.Common.DbBatchCommand! item) -> bool
+override Fourd.Data.FourdBatchCommandCollection.CopyTo(System.Data.Common.DbBatchCommand![]! array, int arrayIndex) -> void
+override Fourd.Data.FourdBatchCommandCollection.Count.get -> int
+override Fourd.Data.FourdBatchCommandCollection.GetEnumerator() -> System.Collections.Generic.IEnumerator<System.Data.Common.DbBatchCommand!>!
+override Fourd.Data.FourdBatchCommandCollection.IndexOf(System.Data.Common.DbBatchCommand! item) -> int
+override Fourd.Data.FourdBatchCommandCollection.Insert(int index, System.Data.Common.DbBatchCommand! item) -> void
+override Fourd.Data.FourdBatchCommandCollection.IsReadOnly.get -> bool
+override Fourd.Data.FourdBatchCommandCollection.Remove(System.Data.Common.DbBatchCommand! item) -> bool
+override Fourd.Data.FourdBatchCommandCollection.RemoveAt(int index) -> void
+override Fourd.Data.FourdCommand.Cancel() -> void
+override Fourd.Data.FourdCommand.CommandText.get -> string!
+override Fourd.Data.FourdCommand.CommandText.set -> void
+override Fourd.Data.FourdCommand.CommandTimeout.get -> int
+override Fourd.Data.FourdCommand.CommandTimeout.set -> void
+override Fourd.Data.FourdCommand.CommandType.get -> System.Data.CommandType
+override Fourd.Data.FourdCommand.CommandType.set -> void
+override Fourd.Data.FourdCommand.DesignTimeVisible.get -> bool
+override Fourd.Data.FourdCommand.DesignTimeVisible.set -> void
+override Fourd.Data.FourdCommand.ExecuteNonQuery() -> int
+override Fourd.Data.FourdCommand.ExecuteNonQueryAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+override Fourd.Data.FourdCommand.ExecuteScalar() -> object?
+override Fourd.Data.FourdCommand.ExecuteScalarAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<object?>!
+override Fourd.Data.FourdCommand.Prepare() -> void
+override Fourd.Data.FourdCommand.UpdatedRowSource.get -> System.Data.UpdateRowSource
+override Fourd.Data.FourdCommand.UpdatedRowSource.set -> void
+override Fourd.Data.FourdConnection.CanCreateBatch.get -> bool
+override Fourd.Data.FourdConnection.ChangeDatabase(string! databaseName) -> void
+override Fourd.Data.FourdConnection.Close() -> void
+override Fourd.Data.FourdConnection.CloseAsync() -> System.Threading.Tasks.Task!
+override Fourd.Data.FourdConnection.ConnectionString.get -> string!
+override Fourd.Data.FourdConnection.ConnectionString.set -> void
+override Fourd.Data.FourdConnection.ConnectionTimeout.get -> int
+override Fourd.Data.FourdConnection.Database.get -> string!
+override Fourd.Data.FourdConnection.DataSource.get -> string!
+override Fourd.Data.FourdConnection.DisposeAsync() -> System.Threading.Tasks.ValueTask
+override Fourd.Data.FourdConnection.EnlistTransaction(System.Transactions.Transaction? transaction) -> void
+override Fourd.Data.FourdConnection.GetSchema() -> System.Data.DataTable!
+override Fourd.Data.FourdConnection.GetSchema(string! collectionName) -> System.Data.DataTable!
+override Fourd.Data.FourdConnection.GetSchema(string! collectionName, string?[]! restrictionValues) -> System.Data.DataTable!
+override Fourd.Data.FourdConnection.Open() -> void
+override Fourd.Data.FourdConnection.OpenAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+override Fourd.Data.FourdConnection.ServerVersion.get -> string!
+override Fourd.Data.FourdConnection.State.get -> System.Data.ConnectionState
+override Fourd.Data.FourdConnectionStringBuilder.ContainsKey(string! keyword) -> bool
+override Fourd.Data.FourdConnectionStringBuilder.Remove(string! keyword) -> bool
+override Fourd.Data.FourdConnectionStringBuilder.ShouldSerialize(string! keyword) -> bool
+override Fourd.Data.FourdConnectionStringBuilder.this[string! keyword].get -> object!
+override Fourd.Data.FourdConnectionStringBuilder.this[string! keyword].set -> void
+override Fourd.Data.FourdConnectionStringBuilder.TryGetValue(string! keyword, out object? value) -> bool
+override Fourd.Data.FourdDataReader.Close() -> void
+override Fourd.Data.FourdDataReader.CloseAsync() -> System.Threading.Tasks.Task!
+override Fourd.Data.FourdDataReader.Depth.get -> int
+override Fourd.Data.FourdDataReader.DisposeAsync() -> System.Threading.Tasks.ValueTask
+override Fourd.Data.FourdDataReader.FieldCount.get -> int
+override Fourd.Data.FourdDataReader.GetBoolean(int ordinal) -> bool
+override Fourd.Data.FourdDataReader.GetByte(int ordinal) -> byte
+override Fourd.Data.FourdDataReader.GetBytes(int ordinal, long dataOffset, byte[]? buffer, int bufferOffset, int length) -> long
+override Fourd.Data.FourdDataReader.GetChar(int ordinal) -> char
+override Fourd.Data.FourdDataReader.GetChars(int ordinal, long dataOffset, char[]? buffer, int bufferOffset, int length) -> long
+override Fourd.Data.FourdDataReader.GetDataTypeName(int ordinal) -> string!
+override Fourd.Data.FourdDataReader.GetDateTime(int ordinal) -> System.DateTime
+override Fourd.Data.FourdDataReader.GetDecimal(int ordinal) -> decimal
+override Fourd.Data.FourdDataReader.GetDouble(int ordinal) -> double
+override Fourd.Data.FourdDataReader.GetEnumerator() -> System.Collections.IEnumerator!
+override Fourd.Data.FourdDataReader.GetFieldType(int ordinal) -> System.Type!
+override Fourd.Data.FourdDataReader.GetFieldValue<T>(int ordinal) -> T
+override Fourd.Data.FourdDataReader.GetFieldValueAsync<T>(int ordinal, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<T>!
+override Fourd.Data.FourdDataReader.GetFloat(int ordinal) -> float
+override Fourd.Data.FourdDataReader.GetGuid(int ordinal) -> System.Guid
+override Fourd.Data.FourdDataReader.GetInt16(int ordinal) -> short
+override Fourd.Data.FourdDataReader.GetInt32(int ordinal) -> int
+override Fourd.Data.FourdDataReader.GetInt64(int ordinal) -> long
+override Fourd.Data.FourdDataReader.GetName(int ordinal) -> string!
+override Fourd.Data.FourdDataReader.GetOrdinal(string! name) -> int
+override Fourd.Data.FourdDataReader.GetSchemaTable() -> System.Data.DataTable?
+override Fourd.Data.FourdDataReader.GetStream(int ordinal) -> System.IO.Stream!
+override Fourd.Data.FourdDataReader.GetString(int ordinal) -> string!
+override Fourd.Data.FourdDataReader.GetTextReader(int ordinal) -> System.IO.TextReader!
+override Fourd.Data.FourdDataReader.GetValue(int ordinal) -> object!
+override Fourd.Data.FourdDataReader.GetValues(object![]! values) -> int
+override Fourd.Data.FourdDataReader.HasRows.get -> bool
+override Fourd.Data.FourdDataReader.IsClosed.get -> bool
+override Fourd.Data.FourdDataReader.IsDBNull(int ordinal) -> bool
+override Fourd.Data.FourdDataReader.IsDBNullAsync(int ordinal, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+override Fourd.Data.FourdDataReader.NextResult() -> bool
+override Fourd.Data.FourdDataReader.NextResultAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+override Fourd.Data.FourdDataReader.Read() -> bool
+override Fourd.Data.FourdDataReader.ReadAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+override Fourd.Data.FourdDataReader.RecordsAffected.get -> int
+override Fourd.Data.FourdDataReader.this[int ordinal].get -> object!
+override Fourd.Data.FourdDataReader.this[string! name].get -> object!
+override Fourd.Data.FourdDataSource.ConnectionString.get -> string!
+override Fourd.Data.FourdException.IsTransient.get -> bool
+override Fourd.Data.FourdException.SqlState.get -> string!
+override Fourd.Data.FourdFactory.CanCreateBatch.get -> bool
+override Fourd.Data.FourdFactory.CanCreateCommandBuilder.get -> bool
+override Fourd.Data.FourdFactory.CanCreateDataAdapter.get -> bool
+override Fourd.Data.FourdFactory.CreateBatch() -> System.Data.Common.DbBatch!
+override Fourd.Data.FourdFactory.CreateBatchCommand() -> System.Data.Common.DbBatchCommand!
+override Fourd.Data.FourdFactory.CreateCommand() -> System.Data.Common.DbCommand!
+override Fourd.Data.FourdFactory.CreateConnection() -> System.Data.Common.DbConnection!
+override Fourd.Data.FourdFactory.CreateConnectionStringBuilder() -> System.Data.Common.DbConnectionStringBuilder!
+override Fourd.Data.FourdFactory.CreateDataAdapter() -> System.Data.Common.DbDataAdapter!
+override Fourd.Data.FourdFactory.CreateDataSource(string! connectionString) -> System.Data.Common.DbDataSource!
+override Fourd.Data.FourdFactory.CreateParameter() -> System.Data.Common.DbParameter!
+override Fourd.Data.FourdParameter.DbType.get -> System.Data.DbType
+override Fourd.Data.FourdParameter.DbType.set -> void
+override Fourd.Data.FourdParameter.Direction.get -> System.Data.ParameterDirection
+override Fourd.Data.FourdParameter.Direction.set -> void
+override Fourd.Data.FourdParameter.IsNullable.get -> bool
+override Fourd.Data.FourdParameter.IsNullable.set -> void
+override Fourd.Data.FourdParameter.ParameterName.get -> string!
+override Fourd.Data.FourdParameter.ParameterName.set -> void
+override Fourd.Data.FourdParameter.ResetDbType() -> void
+override Fourd.Data.FourdParameter.Size.get -> int
+override Fourd.Data.FourdParameter.Size.set -> void
+override Fourd.Data.FourdParameter.SourceColumn.get -> string!
+override Fourd.Data.FourdParameter.SourceColumn.set -> void
+override Fourd.Data.FourdParameter.SourceColumnNullMapping.get -> bool
+override Fourd.Data.FourdParameter.SourceColumnNullMapping.set -> void
+override Fourd.Data.FourdParameter.SourceVersion.get -> System.Data.DataRowVersion
+override Fourd.Data.FourdParameter.SourceVersion.set -> void
+override Fourd.Data.FourdParameter.ToString() -> string!
+override Fourd.Data.FourdParameter.Value.get -> object?
+override Fourd.Data.FourdParameter.Value.set -> void
+override Fourd.Data.FourdParameterCollection.Add(object! value) -> int
+override Fourd.Data.FourdParameterCollection.AddRange(System.Array! values) -> void
+override Fourd.Data.FourdParameterCollection.Clear() -> void
+override Fourd.Data.FourdParameterCollection.Contains(object! value) -> bool
+override Fourd.Data.FourdParameterCollection.Contains(string! value) -> bool
+override Fourd.Data.FourdParameterCollection.CopyTo(System.Array! array, int index) -> void
+override Fourd.Data.FourdParameterCollection.Count.get -> int
+override Fourd.Data.FourdParameterCollection.GetEnumerator() -> System.Collections.IEnumerator!
+override Fourd.Data.FourdParameterCollection.IndexOf(object! value) -> int
+override Fourd.Data.FourdParameterCollection.IndexOf(string! parameterName) -> int
+override Fourd.Data.FourdParameterCollection.Insert(int index, object! value) -> void
+override Fourd.Data.FourdParameterCollection.Remove(object! value) -> void
+override Fourd.Data.FourdParameterCollection.RemoveAt(int index) -> void
+override Fourd.Data.FourdParameterCollection.RemoveAt(string! parameterName) -> void
+override Fourd.Data.FourdParameterCollection.SyncRoot.get -> object!
+override Fourd.Data.FourdTransaction.Commit() -> void
+override Fourd.Data.FourdTransaction.CommitAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+override Fourd.Data.FourdTransaction.DisposeAsync() -> System.Threading.Tasks.ValueTask
+override Fourd.Data.FourdTransaction.IsolationLevel.get -> System.Data.IsolationLevel
+override Fourd.Data.FourdTransaction.Rollback() -> void
+override Fourd.Data.FourdTransaction.RollbackAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Fourd.Data.FourdConnection.ClearAllPools() -> void
+static Fourd.Data.FourdConnection.ClearPool(Fourd.Data.FourdConnection! connection) -> void
+static Fourd.Data.FourdConnection.LibraryVersion.get -> string!
+static readonly Fourd.Data.FourdFactory.Instance -> Fourd.Data.FourdFactory!

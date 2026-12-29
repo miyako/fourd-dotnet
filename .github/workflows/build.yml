@@ -1,0 +1,119 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  pull_request:
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+
+jobs:
+  # One job per platform does everything in turn, as macOS machines are scarce.
+  platform:
+    name: ${{ matrix.rid }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: osx-arm64, runner: macos-latest }
+          - { rid: osx-x64, runner: macos-15-intel }
+          - { rid: linux-x64, runner: ubuntu-24.04, image: 'quay.io/pypa/manylinux_2_28_x86_64:2026.12.26-1' }
+          - { rid: linux-arm64, runner: ubuntu-24.04-arm, image: 'quay.io/pypa/manylinux_2_28_aarch64:2026.12.26-1' }
+          - { rid: win-x64, runner: windows-2022 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - name: Native library, macOS
+        if: runner.os == 'macOS'
+        run: scripts/build-native.sh
+      - name: Native library, Linux
+        if: runner.os == 'Linux'
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          docker run --rm -v "$PWD:/src" -e GLIBC_LIMIT=2.28 "$IMAGE" /src/scripts/build-native.sh
+          sudo chown -R "$(id -u):$(id -g)" artifacts
+      - name: Native library, Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: scripts/build-native.ps1
+      - name: Build
+        run: dotnet build tests/Fourd.Data.Tests
+      - name: Test on .NET 8
+        run: dotnet test tests/Fourd.Data.Tests --no-build -f net8.0 --blame-hang-timeout 5m
+      - name: Test on .NET 10
+        run: dotnet test tests/Fourd.Data.Tests --no-build -f net10.0 --blame-hang-timeout 5m
+      - name: A new application with the package, also with Native AOT and in PowerShell
+        shell: bash
+        run: |
+          dotnet pack src/Fourd.Data -c Release -o artifacts/package
+          scripts/smoke.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-${{ matrix.rid }}
+          path: artifacts/native
+          if-no-files-found: error
+
+  sanitizers:
+    name: Address and undefined behaviour sanitizers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - run: scripts/build-native.sh --sanitize
+      - run: scripts/test-sanitized.sh
+
+  package:
+    name: Package
+    needs: platform
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: native-*
+          merge-multiple: true
+          path: artifacts/native
+      - run: scripts/package.sh
+      - run: scripts/smoke.sh
+      # Not signed, so not for publishing.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-unsigned
+          path: artifacts/package
+          if-no-files-found: error
