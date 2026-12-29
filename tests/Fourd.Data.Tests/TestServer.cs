@@ -88,6 +88,10 @@ public sealed partial class TestServer : IDisposable
         _ = AcceptAsync();
     }
 
+    /// <summary>Tests block threads of the pool that the server needs too, and machines in CI have few.</summary>
+    [ModuleInitializer]
+    internal static void AddThreads() => ThreadPool.SetMinThreads(100, 100);
+
     public static bool IsLive => s_live is not null;
 
     public int Port { get; }
@@ -189,12 +193,20 @@ public sealed partial class TestServer : IDisposable
                 }
                 if (upstream is not null)
                 {
+                    if (verb == "LOGOUT")
+                    {
+                        Interlocked.Increment(ref _logouts);
+                    }
                     Keep(number, state);
                     state.Request = request;
                     await upstream.GetStream().WriteAsync(Encoding.Latin1.GetBytes($"{sequence} {(_shared ? AddFrom(request, sql) : request)}"), _stop.Token);
                 }
                 else if (Answer(state, verb, request) is { } reply)
                 {
+                    if (verb == "LOGOUT")
+                    {
+                        Interlocked.Increment(ref _logouts); // before the client can look
+                    }
                     await client.WriteAsync(Encoding.Latin1.GetBytes($"{sequence} {reply}"), _stop.Token);
                 }
                 else
@@ -204,7 +216,6 @@ public sealed partial class TestServer : IDisposable
                 }
                 if (verb == "LOGOUT")
                 {
-                    Interlocked.Increment(ref _logouts);
                     while (await client.ReadAsync(new byte[1024], _stop.Token) > 0)
                     {
                     }

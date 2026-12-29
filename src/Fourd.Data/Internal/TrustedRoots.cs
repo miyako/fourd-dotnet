@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 
@@ -40,7 +41,14 @@ internal static class TrustedRoots
                 foreach (var location in new[] { StoreLocation.LocalMachine, StoreLocation.CurrentUser })
                 {
                     using var store = new X509Store(StoreName.Root, location);
-                    store.Open(OpenFlags.ReadOnly | OpenFlags.OpenExistingOnly);
+                    try
+                    {
+                        store.Open(OpenFlags.ReadOnly | OpenFlags.OpenExistingOnly);
+                    }
+                    catch (CryptographicException)
+                    {
+                        continue; // On Linux a user has none until something is added to it.
+                    }
                     foreach (var certificate in store.Certificates)
                     {
                         using (certificate)
