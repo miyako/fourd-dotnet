@@ -1,0 +1,192 @@
+# Fourd.Data (repository fourd-dotnet): an ADO.NET provider for 4D
+
+Status: specification for 0.1.0. Live test port: **19833**.
+
+## 1. Why
+
+Many 4D customers run Windows shops with C# and Power BI beside 4D. Today they go through ODBC and `System.Data.Odbc`, which means a driver to install on each machine, no TLS verification settings, no async, and no provider types. No NuGet package for 4D was found under `Fourd.Data`, `FourdData` or `4d.data` (checked 2026-12-29).
+
+`dotnet add package Fourd.Data`, nothing else to install, on Windows, macOS and Linux. Dapper works at once.
+
+First users: a C# service that reads and writes a 4D database; a PowerShell script that exports from it.
+
+## 2. Scope
+
+In 0.1: the provider (`System.Data.Common`), connection pooling, `DbProviderFactory`, schema collections, `DbBatch` without server-side batching, Dapper verified. Targets `net8.0` and `net10.0`.
+
+Not in 0.1: .NET Framework (consider `netstandard2.0` once the core is stable, as many shops still need it: keep the code from ruling it out), Entity Framework Core, `DbDataAdapter` designers, distributed transactions (`EnlistTransaction` throws).
+
+## 3. Architecture
+
+- `src/Fourd.Data`: managed code. `src/native`: a small C shim, `fourdnative`, that links SQLlib_4D and OpenSSL statically and exports a flat, versioned C interface (`fdn_connect`, `fdn_execute`, `fdn_fetch_page`, `fdn_close_result`, `fdn_abort`, …). The managed side checks the shim's version at load.
+- Interop through `LibraryImport`, `SafeHandle` for every native object, no `unsafe` in public signatures. Compatible with trimming and Native AOT.
+- A page is handed over as one buffer plus an offset table, and decoded in managed code: one interop call per page, not per cell. Measure it.
+- Native files travel in the package under `runtimes/{win-x64,osx-arm64,osx-x64,linux-x64,linux-arm64}/native`.
+
+**Async.** The C library blocks. `OpenAsync`, `ExecuteReaderAsync` and `ReadAsync` run the native call on a worker thread, while rows of a page already in memory complete synchronously. The documentation says so. Cancellation closes the socket, which breaks the connection; the pool then discards it. `CommandTimeout` works the same way.
+
+## 4. API
+
+```csharp
+await using var db = new FourdConnection("Host=db.example.com;Username=reports;Password=…;SslMode=VerifyFull");
+await db.OpenAsync();
+
+await using var command = db.CreateCommand();
+command.CommandText = "SELECT ID, name FROM Customers WHERE city = @city";
+command.Parameters.AddWithValue("city", "Paris");
+await using var reader = await command.ExecuteReaderAsync();
+while (await reader.ReadAsync())
+    Console.WriteLine($"{reader.GetInt32(0)} {reader.GetString(1)}");
+```
+
+- `FourdConnection`, `FourdCommand`, `FourdParameter(Collection)`, `FourdDataReader`, `FourdTransaction`, `FourdConnectionStringBuilder`, `FourdDataSource : DbDataSource`, `FourdFactory`, `FourdException : DbException`, `FourdDbType`.
+- Parameters `@name` and `?`; not both. A list value is not expanded; Dapper does that itself.
+- Connection string: `Host, Port, Username, Password, Connect Timeout, Read Timeout, Page Size, Image Types, SslMode, Ssl CA, Ssl Cert, Ssl Key, Ssl Hostname, Pooling, Minimum Pool Size, Maximum Pool Size, Connection Idle Lifetime, Persist Security Info`. The password disappears from `ConnectionString` after opening unless `Persist Security Info=true`.
+- One open reader per connection. SQLlib_4D could do more, but the ADO.NET contract and the pool are simpler this way; a second command throws `InvalidOperationException` with a clear text.
+- `BeginTransaction` accepts `Unspecified` and the level 4D really has; others throw `NotSupportedException`. `Dispose` without `Commit` rolls back.
+- `CommandType.StoredProcedure` throws; `ExecuteScalar`, `ExecuteNonQuery` (−1 for SELECT), `CommandBehavior.SchemaOnly/SingleRow/CloseConnection/SequentialAccess` with `GetStream`, `GetTextReader`.
+- `FourdException.SqlState`, `.Number`, `.IsTransient` (connection failures only).
+
+**Pool.** Per connection string; `FourdConnection.ClearPool/ClearAllPools`; a returned connection with an open transaction is rolled back, one with an unread result has that closed; broken ones are discarded. The pool never hands out a connection used by another user name.
+
+## 5. Types
+
+| 4D | .NET | Also through `GetFieldValue<T>` |
+| --- | --- | --- |
+| Boolean | `bool` | |
+| Integer / Long / 64 bits | `short` / `int` / `long` | any integer type that fits |
+| Real | `double` | `decimal`, `float` |
+| Alpha, Text | `string` | `char[]` |
+| UUID | `string` | `Guid` |
+| Date | `DateTime` (Kind Unspecified) | `DateOnly`; empty date is `DBNull` |
+| Time | `TimeSpan` | `TimeOnly` if under a day |
+| BLOB, Picture | `byte[]` | `Stream`, `ReadOnlyMemory<byte>` |
+| Object | `byte[]` | JSON through `CAST` |
+
+`DateTimeOffset` parameters are refused rather than shifted silently. `GetSchemaTable`, `GetColumnSchema`, and `GetSchema` for `MetaDataCollections, DataTypes, Restrictions, ReservedWords, Tables, Views, Columns, Indexes, IndexColumns, ForeignKeys`.
+
+## 6. Tests
+
+xUnit with a replay server in C#; the `AdoNet.Specification.Tests` suite, with each override explained; Dapper round trips; a pool test with 50 tasks; a leak test for native handles; a small Native AOT program in CI. Nullable reference types and warnings as errors; the public API recorded with PublicApiAnalyzers.
+
+## 7. Distribution
+
+`Fourd.Data` as `.nupkg` with symbols, SourceLink and README, attached to the GitHub release. The `.nupkg` goes to nuget.org when the owner reserves the name. The native Windows and macOS files inside are signed before packing. A PowerShell example is in the documentation.
+
+## 8. Milestones
+
+1. Shim, open, execute, read all types synchronously.
+2. Parameters, transactions, errors, timeouts, async and cancellation.
+3. Pool, data source, schema collections, specification tests, Dapper.
+4. Packaging for five runtimes, documentation, 0.1.0.
+
+Accepted when: a new console project that references the built package runs on all five platforms without installing anything; the specification suite passes with its documented overrides; no handle leaks after 10,000 open/close cycles.
+
+---
+
+# Appendix A. Rules shared by all SQLlib_4D siblings
+
+## A.1 Foundation
+
+- Built on [SQLlib_4D](https://github.com/miyako/SQLlib_4D) (`lib4d_sql`, C, multi-licensed, used under BSD), as a git submodule at `third_party/SQLlib_4D`, pinned to a release tag. Start with **v2.0.1** if it has been released, otherwise v2.0.0 and move up when it is. Nothing in the submodule is edited here; defects go upstream.
+- `FOURD_OPTIONS` (host, TLS, page size, protocol version) and the public `FOURD_API` functions in `lib4d_sql/fourd.h` are the only interface used, wherever that is enough. Where it is not, isolate the use of internals in one file and list it in the README's developer section.
+- The library is linked statically into the binary. Only the entry points the host needs are exported (macOS `-exported_symbol`, Linux version script, Windows `.def`), so that names never clash with other modules in the process.
+- A connection is not thread safe. The binding serialises calls on one connection, and never holds a runtime-wide lock (GIL and the like) while waiting for the network.
+- New code is written from scratch under the MIT licence, "Copyright (c) 2026 Keisuke Miyako". Code is not copied from other drivers. `THIRD_PARTY_NOTICES.md` covers SQLlib_4D and, in binaries, OpenSSL.
+- [PDO_4D](https://github.com/miyako/PDO_4D) (MIT, same owner) is the reference implementation for behaviour, tests, build scripts and release workflow. Read it first; its solutions may be reused.
+
+## A.2 Connection settings, the same in every sibling
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| host, port | `localhost`, `19812` | |
+| user, password | | |
+| connect timeout | 30 s | Covers TCP, TLS and LOGIN |
+| read timeout | 0 = none | Longest wait for one answer |
+| page size | 100 | Rows per FETCH-RESULT |
+| image types | empty | Formats wanted for pictures; empty = as stored |
+| sslmode | `disabled` | `disabled`, `preferred`, `required`, `verify_ca`, `verify_full` |
+| ssl ca / cert / key / hostname | | PEM paths; name expected in the certificate |
+
+The documentation states plainly that password and data travel unencrypted unless `sslmode` says otherwise, and that only `verify_full` proves the server's identity. Secrets never appear in error messages, logs, or a connection's printed form.
+
+## A.3 What is known about 4D
+
+From PDO_4D (tested against 4D 21.2) and tabularis-4d. Confirm each point against the live fixture when the project first depends on it, and correct this file where 4D disagrees.
+
+**SQL**
+
+- Identifiers are quoted with brackets: `[order date]`. Double quotes and backticks are errors. Strings use single quotes, doubled inside; a backslash is an ordinary character.
+- Column names come back in capitals, unless `*` or an alias is used: `SELECT name AS [name]`.
+- `SELECT … LIMIT n OFFSET m` works. Derived tables (`FROM (SELECT …)`) cannot be parsed. Joins, subqueries in predicates, views and `CAST` exist. Probe anything else before relying on it, and record the result in the repository.
+- Placeholders are `?`. A scanner that rewrites named ones has to skip strings, `[names]`, `--` and `/* */` comments.
+- One statement per request. No generated-key retrieval: there is no equivalent of last insert id.
+- `COUNT(*)` can be NULL instead of 0 when nothing matches.
+- Transactions: `START TRANSACTION`, `COMMIT TRANSACTION`, `ROLLBACK TRANSACTION`. Isolation levels cannot be chosen. A server has one database; there is no `USE`.
+- Rolling back the first record a table ever had leaves the table unreadable (4D 21.2; a server error, 1220).
+- A `UNIQUE` column in a table without a primary key rejects every insert with 1248; `PRIMARY KEY` works.
+- DDL locks the schema: parallel DDL fails with 1208 or 1167.
+
+**Values**
+
+| 4D | Wire type | Notes |
+| --- | --- | --- |
+| Boolean | `VK_BOOLEAN` | |
+| Integer, Long Integer | `VK_BYTE`, `VK_WORD`, `VK_LONG` | |
+| Integer 64 bits | `VK_LONG8` | |
+| Real | `VK_REAL` | IEEE double; there is no exact decimal |
+| Alpha, Text, UUID | `VK_STRING`, `VK_TEXT` | UTF-16LE from the library, with a length in code units |
+| Date | `VK_TIME` in the library's naming | Has a time part, normally zero. A zero date (year, month and day 0) is 4D's empty date |
+| Time | `VK_DURATION` | Milliseconds; may exceed 24 h |
+| BLOB, Picture | `VK_BLOB`, `VK_IMAGE` | Bytes. A picture whose format is not requested arrives as NULL |
+| Object | `VK_BLOB_OBJ` | 4D's own binary encoding; `CAST(field AS VARCHAR)` gives JSON |
+| (float) | `VK_FLOAT` | Not decoded; report it as unsupported and suggest a CAST |
+
+**Parameters**
+
+- NULL has to be sent with a type 4D accepts in that place; `WHERE x = NULL` is not a match, as in all SQL.
+- 4D does not convert between text and numbers (1108, 1111, 1124). A typed host language sends native types and leaves it at that. A driver that receives everything as text retries with the other type, as PDO_4D does.
+- `IMAGE` and object values cannot be bound. Dates and times are bound as text (`2024-02-29`, `08:30:00`) or as `VK_TIMESTAMP`; test both against 4D and use the one that works everywhere.
+
+**Catalogue**
+
+- `_USER_TABLES(TABLE_NAME, TEMPORARY, …)`, `_USER_VIEWS(VIEW_NAME, …)`
+- `_USER_COLUMNS(TABLE_NAME, COLUMN_NAME, DATA_TYPE, DATA_LENGTH, NULLABLE, AUTOINCREMENT, AUTOGENERATE, COLUMN_ID)`; DATA_TYPE is 1 BOOLEAN, 3 SMALLINT, 4 INT, 5 INT64, 6 REAL, 7 FLOAT, 8 DATE, 9 TIME, 10 VARCHAR, 12 PICTURE, 14 TEXT, 18 BLOB, 21 OBJECT
+- `_USER_CONSTRAINTS(CONSTRAINT_ID, CONSTRAINT_NAME, CONSTRAINT_TYPE, TABLE_NAME, RELATED_TABLE_NAME, DELETE_RULE)`; type P primary, R foreign
+- `_USER_CONS_COLUMNS(CONSTRAINT_ID, TABLE_NAME, COLUMN_NAME, COLUMN_POSITION, RELATED_COLUMN_NAME)`
+- `_USER_INDEXES(INDEX_ID, INDEX_NAME, TABLE_NAME, UNIQUENESS)`, `_USER_IND_COLUMNS(INDEX_ID, TABLE_NAME, COLUMN_NAME, COLUMN_POSITION)`
+
+**Errors.** The server's text is mostly "Failed to execute statement."; the number tells failures apart. Messages say what the number means. The library's own SQLSTATEs are partly PostgreSQL's; use the standard ones below.
+
+| 4D | SQLSTATE | Meaning |
+| --- | --- | --- |
+| 1101 / 1102 | 42S02 / 42S22 | No such table / column |
+| 1105 | 28000 at login; alias clash (42000) in a statement | |
+| 1108, 1111, 1124 | HY004, HY105, HY004 | Incompatible types |
+| 1110 | 07002 | Wrong number of parameters |
+| 1113 | 22012 | Division by zero |
+| 1134 | 23000 | Column does not allow NULL |
+| 1136 | 42S01 | Table exists |
+| 1203 | HYC00 | Not implemented by 4D |
+| 1214 | 22003 | Out of range |
+| 1248 | 23000 | Duplicate value |
+| 1301 | 42000 | Syntax error, often a reserved word that needs brackets |
+| none (library −1) | 08001 / 08S01 | Cannot connect / connection lost. After 08S01 the connection is unusable |
+
+## A.4 Tests
+
+- **Replay.** The suite runs without 4D: recorded conversations with a real 4D are played back byte for byte, and the client must send exactly what it sent then. `tests/server.php` and `tests/recordings/` in PDO_4D define the format; port the player to the project's own language. Recording is a documented switch.
+- **Live.** A 4D fixture (project, headless server) is copied from PDO_4D's `tests/fixture/`, with this project's own port (see the front page). tool4d has no SQL server; the full application is at `/Applications/4D 21.2/`. Live tests run one at a time.
+- Every type both ways, NULL, empty and zero values, non-BMP text, 1 MB BLOBs, results over several pages, several open results, errors of each class, a server that hangs up or never answers, TLS in every mode with a good, a wrong and an expired certificate.
+- Native code also runs under ASan and UBSan, and a loop of some thousand queries shows stable memory.
+
+## A.5 Repository, CI and release
+
+- Public repository `miyako/fourd-dotnet`, default branch `main`, MIT. Files: `README.md`, `CHANGELOG.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `SPEC.md` (this file, kept true as decisions change), `.github/workflows/`.
+- README: what it is in two sentences, a complete example, install, settings, types, what differs in 4D's SQL, errors, limits, developing. Plain words, no claims that a test does not back.
+- GitHub Actions pinned by commit SHA, `permissions: contents: read` by default, checkouts without persisted credentials. Pull requests run the replay suite on macOS arm64 and x86_64, Windows x64, Linux x86_64 and arm64.
+- macOS arm64 runners are scarce: one job per architecture that builds everything in turn, and older runs of a pull request are cancelled.
+- macOS deployment target 13.0; Linux binaries built against glibc 2.28 where the toolchain allows (manylinux_2_28), otherwise the floor is stated.
+- **Signing.** Published binaries are signed: macOS with Developer ID, hardened runtime and notarisation; Windows through `miyako/4d-windows-signing`. This needs Apple secrets in the new repository (the same six names as in PDO_4D) and an entry in the signing policy, both of which only the owner can grant. The release workflow is manual, checks for them, and fails before it publishes anything unsigned.
+- The version lives in one place. 0.x until the owner calls it 1.0.0.
+- Registries (PyPI, NuGet, npm, Maven Central, the DuckDB community repository) need the owner's accounts. The workflow is prepared; publishing there is the owner's step.
