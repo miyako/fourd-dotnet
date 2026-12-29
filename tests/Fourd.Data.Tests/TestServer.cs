@@ -125,6 +125,7 @@ public sealed partial class TestServer : IDisposable
         foreach (var socket in _sockets.Values)
         {
             socket.Client.Shutdown(SocketShutdown.Both);
+            socket.Dispose(); // on Windows a pending read does not end before
         }
         Assert.True(SpinWait.SpinUntil(() => _clients.IsEmpty, TimeSpan.FromSeconds(10)));
     }
