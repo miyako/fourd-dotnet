@@ -19,7 +19,8 @@ rid=$(dotnet --info | awk '$1 == "RID:" {print $2; exit}')
 rid=${rid%$'\r'}
 version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
 package=artifacts/package/Fourd.Data.$version.nupkg
-unzip -Z1 "$package" | grep -E "^runtimes/$rid/native/(lib)?fourdnative\.(dll|dylib|so)$"
+# Names are not compressed in a package, and Git for Windows has no unzip.
+grep -aoE "runtimes/$rid/native/(lib)?fourdnative\.(dll|dylib|so)" "$package" | sort -u
 dotnet run --project tests/Smoke -c Release -- "$@"
 dotnet publish tests/Smoke -c Release -r "$rid" -p:PublishAot=true -o artifacts/smoke/aot -v quiet
 ls -l artifacts/smoke/aot
@@ -28,7 +29,7 @@ artifacts/smoke/aot/Smoke "$@"
 if command -v pwsh >/dev/null; then
 	artifacts/smoke/aot/Smoke --serve >artifacts/smoke/port &
 	server=$!
-	trap 'kill $server' EXIT
+	trap 'kill $server 2>/dev/null || true' EXIT
 	until [ -s artifacts/smoke/port ]; do sleep 0.1; done
 	pwsh -NoProfile -File examples/Export-Fourd.ps1 -Package "$package" -Path artifacts/smoke/export.csv \
 		-ConnectionString "Host=127.0.0.1;Port=$(tr -d '\r\n' <artifacts/smoke/port);Username=Designer" \
