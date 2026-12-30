@@ -75,7 +75,7 @@ xUnit with a replay server in C#; the `AdoNet.Specification.Tests` suite, with e
 
 ## 7. Distribution
 
-`Fourd.Data` as `.nupkg` with symbols, SourceLink and README, attached to the GitHub release. The `.nupkg` goes to nuget.org when the owner reserves the name. The native Windows and macOS files inside are signed before packing. A PowerShell example is in the documentation.
+`Fourd.Data` as `.nupkg` with symbols, SourceLink and README, attached to the GitHub release. The `.nupkg` goes to nuget.org when the owner reserves the name. The native Windows and macOS files and `Fourd.Data.dll` itself are signed before packing. A PowerShell example is in the documentation.
 
 ## 8. Milestones
 
@@ -197,6 +197,6 @@ Empty TEXT and BLOB values are stored as NULL; an empty VARCHAR stays empty. The
 - GitHub Actions pinned by commit SHA, `permissions: contents: read` by default, checkouts without persisted credentials. Pull requests run the replay suite on macOS arm64 and x86_64, Windows x64, Linux x86_64 and arm64.
 - macOS arm64 runners are scarce: one job per architecture that builds everything in turn, and older runs of a pull request are cancelled.
 - macOS deployment target 13.0; Linux binaries built against glibc 2.28 where the toolchain allows (manylinux_2_28), otherwise the floor is stated.
-- **Signing.** Published binaries are signed: macOS with Developer ID, hardened runtime and notarisation; Windows through `miyako/4d-windows-signing`. This needs Apple secrets in the new repository (the same six names as in PDO_4D) and an entry in the signing policy, both of which only the owner can grant. The release workflow is manual, checks for them, and fails before it publishes anything unsigned.
+- **Signing.** Published binaries are signed: macOS with Developer ID, hardened runtime and notarisation; Windows, `Fourd.Data.dll` included, through `miyako/4d-windows-signing`. This needs Apple secrets in the new repository (the same six names as in PDO_4D) and an entry in the signing policy, both of which only the owner can grant. The release workflow is manual, checks for them, and fails before it publishes anything unsigned.
 - The version lives in one place. 0.x until the owner calls it 1.0.0.
 - Registries (PyPI, NuGet, npm, Maven Central, the DuckDB community repository) need the owner's accounts. The workflow is prepared; publishing there is the owner's step.

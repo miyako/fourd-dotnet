@@ -70,6 +70,13 @@ jobs:
         run: |
           dotnet pack src/Fourd.Data -c Release -o artifacts/package
           scripts/smoke.sh
+      # So that the release cannot pass for want of a working check.
+      - name: The check of signatures refuses this package
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          try { scripts/check-signatures.ps1 (Get-Item artifacts/package/Fourd.Data.*.nupkg) } catch { $refused = "$_" }
+          if ($refused -notlike '3 of 3 .dll files*') { throw "Not refused as it should be: $refused" }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: native-${{ matrix.rid }}

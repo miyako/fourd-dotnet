@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1
+
+Only the package has changed, not the provider:
+
+- `Fourd.Data.dll` is signed too. Until now only the native libraries for Windows and
+  macOS were.
+
 ## 0.2.0
 
 Changes how statements and transactions behave after an error:
