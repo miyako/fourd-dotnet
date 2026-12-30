@@ -57,7 +57,7 @@ PowerShell 7.4 or later can use the provider without a project.
 `.nupkg` and writes the result of a query to a CSV file:
 
 ```powershell
-./Export-Fourd.ps1 -Package ./Fourd.Data.0.1.1.nupkg -ConnectionString 'Host=db.example.com;Username=reports;Password=secret;SslMode=VerifyFull' `
+./Export-Fourd.ps1 -Package ./Fourd.Data.0.2.0.nupkg -ConnectionString 'Host=db.example.com;Username=reports;Password=secret;SslMode=VerifyFull' `
     -Query 'SELECT ID AS id, name AS name FROM Customers' -Path customers.csv
 ```
 
@@ -133,6 +133,11 @@ All of this holds for `START TRANSACTION`, `COMMIT` and `ROLLBACK` in SQL as wel
 With SQL, transactions can be nested. After an error in an inner one, each level
 has to be rolled back with a `ROLLBACK` of its own before anything else runs;
 `FourdTransaction.Rollback` ends them all.
+
+4D 21.2 has an error of its own here: when an insert fails because of a duplicate
+key and is undone by a transaction, 4D can refuse that key from then on, even once
+the row that had it is deleted. This includes the transaction that the provider
+puts around an `INSERT … SELECT` or an `INSERT` of several rows.
 
 ## Types
 

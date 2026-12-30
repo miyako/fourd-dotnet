@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
+
+Changes how statements and transactions behave after an error:
 
 - `UPDATE`, `DELETE`, `INSERT … SELECT` and `INSERT` of several rows change all of
   their rows or none. When such a statement failed outside of a transaction, 4D

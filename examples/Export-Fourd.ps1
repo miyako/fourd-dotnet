@@ -4,7 +4,7 @@
 Writes the result of a query on a 4D database to a CSV file.
 
 .EXAMPLE
-./Export-Fourd.ps1 -Package ./Fourd.Data.0.1.1.nupkg -ConnectionString 'Host=localhost;Username=Designer' -Query 'SELECT * FROM Customers' -Path customers.csv
+./Export-Fourd.ps1 -Package ./Fourd.Data.0.2.0.nupkg -ConnectionString 'Host=localhost;Username=Designer' -Query 'SELECT * FROM Customers' -Path customers.csv
 #>
 param(
 	# Fourd.Data as downloaded
