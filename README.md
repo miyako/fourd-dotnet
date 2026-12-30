@@ -177,8 +177,9 @@ puts around an `INSERT … SELECT` or an `INSERT` of several rows.
 - 4D 21.2 crashes when a row after the first page contains an expression that
   cannot be computed, such as a division by zero. This is a fault of the server
   and happens with any client; a `Page Size` larger than the result avoids it.
-- Rolling back the very first record a table ever had leaves that table unreadable
-  (4D 21.2, error 1220).
+- If the first record a table ever had is read inside the transaction that added
+  it, and then rolled back, 4D 21 cannot read the table (error 1220) until another
+  record is added. This is an error of 4D, not of the driver.
 
 ## Errors
 
