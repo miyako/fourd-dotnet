@@ -1,2 +1,2 @@
 C LOGIN\r\nUSER-NAME-BASE64:RGVzaWduZXI=\r\nUSER-PASSWORD-BASE64:\r\nPREFERRED-IMAGE-TYPES:\r\nREPLY-WITH-BASE64-TEXT:Y\r\nPROTOCOL-VERSION:13.0\r\n\r\n
-S OK\r\nServer-Version:13.0\r\nServer-Name:4D SQL Server\r\nProtocol-Version:13.0\r\nSession-ID:5A35F3B753164820A55B4331F46D2D0A\r\nMessage:Welcome to 4D SQL Server!\r\n\r\n
+S OK\r\nServer-Version:13.0\r\nServer-Name:4D SQL Server\r\nProtocol-Version:13.0\r\nSession-ID:6A7A82A840684E19BCCD7A934CE850B5\r\nMessage:Welcome to 4D SQL Server!\r\n\r\n

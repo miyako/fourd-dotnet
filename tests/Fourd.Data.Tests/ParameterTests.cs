@@ -53,7 +53,7 @@ public class ParameterTests
         Assert.Throws<NotSupportedException>(() => command.ExecuteNonQuery());
         command.Parameters[0].Value = 1;
         Assert.Equal(1, command.ExecuteNonQuery());
-        Assert.Equal(["DELETE FROM t WHERE id = ?"], server.Statements);
+        Assert.Equal(["START TRANSACTION", "DELETE FROM t WHERE id = ?", "COMMIT TRANSACTION"], server.Statements);
     }
 
     [Theory]
