@@ -128,7 +128,7 @@ From PDO_4D (tested against 4D 21.2) and tabularis-4d. Confirm each point agains
 - One statement per request. No generated-key retrieval: there is no equivalent of last insert id.
 - `COUNT(*)` can be NULL instead of 0 when nothing matches.
 - Transactions: `START TRANSACTION`, `COMMIT TRANSACTION`, `ROLLBACK TRANSACTION`. They can be nested; a ROLLBACK or COMMIT too many succeeds. **A failed statement ends the transaction without notice, and the statements after it are saved at once.** A connection that breaks is rolled back. **Outside of a transaction, a statement that fails halfway keeps the rows it has changed**, for example at a division by zero, a duplicate key, a foreign key with ON DELETE RESTRICT or a record that another connection has locked. Isolation levels cannot be chosen. A server has one database; there is no `USE`.
-- Rolling back the first record a table ever had leaves the table unreadable (4D 21.2; a server error, 1220).
+- If the first record a table ever had is read inside the transaction that added it, and then rolled back, 4D cannot read the table (error 1220) until another record is added (21.2, 21.3 LTS, 21 R5). Without the read it is fine.
 - A `UNIQUE` column in a table without a primary key rejects every insert with 1248; `PRIMARY KEY` works.
 - An expression that fails in a row beyond the first page (such as a division by zero) crashes the 4D 21.2 server at FETCH-RESULT, whatever the client.
 - Out of range is 1214, but a REAL put into an INT is truncated, and so is text too long for its VARCHAR.
