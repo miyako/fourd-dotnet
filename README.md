@@ -104,6 +104,11 @@ await using var db = await source.OpenConnectionAsync();
 - 4D runs one statement at a time. The provider splits a command at its
   semicolons and sends the statements one after another; `NextResult` moves from
   one query to the next. This is not a transaction by itself.
+- An `UPDATE`, `DELETE`, `INSERT … SELECT` or `INSERT` of several rows changes all
+  of its rows or none. 4D itself keeps the rows that were changed before an error,
+  so outside of a transaction the provider puts one around each such statement.
+  That takes two more round trips: 1.1 ms rather than 0.4 ms for an `UPDATE` of one
+  row, with 4D on the same Mac. For many of them, start a transaction yourself.
 - `FourdBatch` does the same with a list of commands. It saves no round trips.
 - A connection has one open reader at a time.
 - `CommandTimeout`, 30 seconds unless set, covers each wait for the server.
@@ -123,6 +128,11 @@ After most errors in a transaction, 4D ends the transaction without saying so, a
 would save whatever came next at once. The provider therefore refuses all further
 statements and `Commit` with SqlState `25P02` until you roll back. In 4D, unlike in
 some databases, you cannot catch an error and carry on in the same transaction.
+
+All of this holds for `START TRANSACTION`, `COMMIT` and `ROLLBACK` in SQL as well.
+With SQL, transactions can be nested. After an error in an inner one, each level
+has to be rolled back with a `ROLLBACK` of its own before anything else runs;
+`FourdTransaction.Rollback` ends them all.
 
 ## Types
 

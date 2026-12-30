@@ -46,7 +46,8 @@ while (await reader.ReadAsync())
 - One open reader per connection. SQLlib_4D could do more, but the ADO.NET contract and the pool are simpler this way; a second command throws `InvalidOperationException` with a clear text.
 - A command may hold several statements, separated by semicolons. 4D takes one per request, so they are sent one after another; `NextResult` moves on.
 - `BeginTransaction` accepts `Unspecified` and the level 4D really has; others throw `NotSupportedException`. `Dispose` without `Commit` rolls back. The level is `ReadCommitted` (no dirty reads, but non-repeatable ones, seen in 4D 21.2).
-- 4D ends a transaction silently when a statement in it fails, and saves what follows at once. So after an error in a transaction, every statement and `Commit` fail with SqlState `25P02` until it is rolled back.
+- 4D ends a transaction silently when a statement in it fails, and saves what follows at once. So after an error in a transaction, every statement and `Commit` fail with SqlState `25P02` until it is rolled back. If transactions were nested with SQL, each level needs its own ROLLBACK, as the application still counts on the outer ones.
+- Outside of a transaction, a statement that can change several rows (UPDATE, DELETE, INSERT … SELECT, INSERT with several rows of VALUES) runs between a START and a COMMIT or ROLLBACK of the driver, as one call to the worker thread. If it is interrupted the connection ends, and 4D rolls back.
 - `CommandType.StoredProcedure` throws; `ExecuteScalar`, `ExecuteNonQuery` (−1 for SELECT), `CommandBehavior.SchemaOnly/SingleRow/CloseConnection/SequentialAccess` with `GetStream`, `GetTextReader`.
 - `FourdException.SqlState`, `.Number`, `.IsTransient` (connection failures only).
 
@@ -126,7 +127,7 @@ From PDO_4D (tested against 4D 21.2) and tabularis-4d. Confirm each point agains
 - Placeholders are `?`. A scanner that rewrites named ones has to skip strings, `[names]`, `--` and `/* */` comments.
 - One statement per request. No generated-key retrieval: there is no equivalent of last insert id.
 - `COUNT(*)` can be NULL instead of 0 when nothing matches.
-- Transactions: `START TRANSACTION`, `COMMIT TRANSACTION`, `ROLLBACK TRANSACTION`. They can be nested; a ROLLBACK or COMMIT too many succeeds. **A failed statement ends the transaction without notice, and the statements after it are saved at once.** Isolation levels cannot be chosen. A server has one database; there is no `USE`.
+- Transactions: `START TRANSACTION`, `COMMIT TRANSACTION`, `ROLLBACK TRANSACTION`. They can be nested; a ROLLBACK or COMMIT too many succeeds. **A failed statement ends the transaction without notice, and the statements after it are saved at once.** A connection that breaks is rolled back. **Outside of a transaction, a statement that fails halfway keeps the rows it has changed**, for example at a division by zero, a duplicate key, a foreign key with ON DELETE RESTRICT or a record that another connection has locked. Isolation levels cannot be chosen. A server has one database; there is no `USE`.
 - Rolling back the first record a table ever had leaves the table unreadable (4D 21.2; a server error, 1220).
 - A `UNIQUE` column in a table without a primary key rejects every insert with 1248; `PRIMARY KEY` works.
 - An expression that fails in a row beyond the first page (such as a division by zero) crashes the 4D 21.2 server at FETCH-RESULT, whatever the client.

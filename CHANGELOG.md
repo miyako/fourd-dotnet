@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- `UPDATE`, `DELETE`, `INSERT … SELECT` and `INSERT` of several rows change all of
+  their rows or none. When such a statement failed outside of a transaction, 4D
+  kept the rows it had changed until then. The provider now runs each in a
+  transaction of its own, which takes two more round trips; within a transaction
+  nothing changes. The error reported is the same as before.
+- After an error in a transaction nested with SQL, one `ROLLBACK` no longer ends all
+  levels. Before, the next statement was saved at once although the application
+  still counted on the outer transaction. Now it fails with SqlState `25P02` until
+  every level is rolled back.
+
 ## 0.1.1
 
 With [SQLlib_4D](https://github.com/miyako/SQLlib_4D) 2.0.2, which corrects two

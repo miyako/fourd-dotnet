@@ -5,8 +5,13 @@ namespace Fourd.Data.Internal;
 /// <param name="Name">Without the @; null for a question mark.</param>
 internal readonly record struct Placeholder(int Offset, int Length, string? Name);
 
-/// <summary>One statement of a command, and the number of question marks before it.</summary>
-internal sealed record SqlStatement(string Text, string Keyword, Placeholder[] Placeholders, int FirstPosition)
+/// <summary>One statement of a command.</summary>
+/// <param name="Text">Without the semicolon.</param>
+/// <param name="Keyword">Its first word, in capitals.</param>
+/// <param name="ChangesRows">Whether it can change several rows, of which 4D keeps some if it fails.</param>
+/// <param name="Placeholders">In their order.</param>
+/// <param name="FirstPosition">The number of question marks before it.</param>
+internal sealed record SqlStatement(string Text, string Keyword, bool ChangesRows, Placeholder[] Placeholders, int FirstPosition)
 {
     internal bool IsSelect => Keyword == "SELECT";
 }
@@ -28,18 +33,40 @@ internal static class SqlText
         var firstPosition = 0;
         var keyword = "";
         var hasContent = false;
+        var changesRows = false;
+        var hasValues = false;
+        var depth = 0; // of parentheses
+        var tuples = 0; // after VALUES
         var i = 0;
 
         void Finish(int end)
         {
             if (hasContent)
             {
-                statements.Add(new SqlStatement(sql[start..end], keyword, [.. placeholders], firstPosition));
+                statements.Add(new SqlStatement(sql[start..end], keyword, changesRows, [.. placeholders], firstPosition));
             }
             placeholders.Clear();
             firstPosition = positions;
             keyword = "";
             hasContent = false;
+            changesRows = false;
+            hasValues = false;
+            depth = 0;
+            tuples = 0;
+        }
+
+        void Classify(string word)
+        {
+            if (keyword.Length == 0)
+            {
+                keyword = word;
+                changesRows = word is "UPDATE" or "DELETE";
+            }
+            else if (keyword == "INSERT")
+            {
+                changesRows |= word == "SELECT";
+                hasValues |= word == "VALUES";
+            }
         }
 
         void Add(int offset, int length, string? name)
@@ -93,6 +120,17 @@ internal static class SqlText
                 case '[':
                     i = SkipPast(sql, i + 1, "]");
                     break;
+                case '(':
+                    if (depth++ == 0 && hasValues && ++tuples > 1)
+                    {
+                        changesRows = true;
+                    }
+                    i++;
+                    break;
+                case ')':
+                    depth--;
+                    i++;
+                    break;
                 case '?':
                     Add(i, 1, null);
                     positions++;
@@ -117,10 +155,7 @@ internal static class SqlText
                         {
                             end++;
                         }
-                        if (keyword.Length == 0)
-                        {
-                            keyword = sql[i..end].ToUpperInvariant();
-                        }
+                        Classify(sql[i..end].ToUpperInvariant());
                         i = end;
                     }
                     else

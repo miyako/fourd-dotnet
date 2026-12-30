@@ -28,6 +28,9 @@ internal sealed class Session : IDisposable
     private bool _lost;
     private Interruption _reason;
 
+    /// <summary>Why the running call failed, if it has asked the server for something else since.</summary>
+    private (long Code, string Message)? _firstError;
+
     private Session(ConnectionHandle handle) => _handle = handle;
 
     /// <summary>How many transactions are open, however they were started; with SQL they can be nested.</summary>
@@ -146,6 +149,8 @@ internal sealed class Session : IDisposable
 
     private string ErrorMessage => Marshal.PtrToStringUTF8(NativeMethods.fdn_error_message(_handle)) ?? "";
 
+    private (long Code, string Message) LastError => (NativeMethods.fdn_error_code(_handle), ErrorMessage);
+
     /// <summary>
     /// Runs <paramref name="call"/>, on a worker thread if asynchronous, as the native library blocks.
     /// </summary>
@@ -174,6 +179,7 @@ internal sealed class Session : IDisposable
             }
             _busy = true;
             _reason = Interruption.None;
+            _firstError = null;
         }
 
         int status;
@@ -200,8 +206,7 @@ internal sealed class Session : IDisposable
             return;
         }
 
-        var code = NativeMethods.fdn_error_code(_handle);
-        var message = ErrorMessage;
+        var (code, message) = _firstError ?? LastError;
         if (code == -1 || NativeMethods.fdn_is_alive(_handle) == 0)
         {
             _lost = true;
@@ -235,19 +240,23 @@ internal sealed class Session : IDisposable
     /* ---- statements ---- */
 
     /// <summary>
-    /// Runs a statement and loads the first page of its result. Follows transactions by <paramref name="keyword"/>, the
-    /// first word of the statement.
+    /// Runs a statement and loads the first page of its result. Follows the transactions that are made with SQL.
+    /// <paramref name="sql"/> is what to send, which is not quite the text of <paramref name="statement"/>.
     /// </summary>
-    internal async ValueTask<ExecuteResult> ExecuteAsync(string sql, string keyword, ParameterBuffer parameters, Page page, bool async,
+    internal async ValueTask<ExecuteResult> ExecuteAsync(string sql, SqlStatement statement, ParameterBuffer parameters, Page page, bool async,
         int timeoutSeconds, CancellationToken token)
     {
-        switch (keyword)
+        switch (statement.Keyword)
         {
             case "START" when !_transactionFailed:
                 await StartTransactionAsync(async, timeoutSeconds, token).ConfigureAwait(false);
                 return new ExecuteResult([], 0, 0);
             case "ROLLBACK" when _transactionFailed:
-                await RollbackAsync(async, timeoutSeconds, token).ConfigureAwait(false);
+                // Ends one level, as it says. The application still counts on those around it, of which 4D may have
+                // ended one already, so nothing else runs until they are rolled back too.
+                await CommandAsync("ROLLBACK TRANSACTION", async, timeoutSeconds, token).ConfigureAwait(false);
+                _transactions--;
+                _transactionFailed = InTransaction;
                 return new ExecuteResult([], 0, 0);
         }
         if (_transactionFailed && IsUsable)
@@ -256,7 +265,7 @@ internal sealed class Session : IDisposable
         }
 
         ExecuteResult result = default;
-        await RunAsync(() =>
+        var execute = () =>
         {
             var status = NativeMethods.fdn_execute(_handle, sql, parameters.Count, parameters.Data, parameters.Data.Length, out var info);
             if (status != 0)
@@ -272,12 +281,45 @@ internal sealed class Session : IDisposable
             result = new ExecuteResult(columns, info.Rows, info.Affected);
             page.Reset(columns.Length, info.Rows);
             return columns.Length == 0 ? 0 : LoadPage(page);
-        }, async, timeoutSeconds, token).ConfigureAwait(false);
-        if (keyword is "COMMIT" or "ROLLBACK" && InTransaction)
+        };
+        await RunAsync(statement.ChangesRows && !InTransaction ? () => RunWhole(execute) : execute, async, timeoutSeconds, token)
+            .ConfigureAwait(false);
+        if (statement.Keyword is "COMMIT" or "ROLLBACK" && InTransaction)
         {
             _transactions--;
         }
         return result;
+    }
+
+    /// <summary>
+    /// Runs a statement in a transaction of its own, as 4D would keep the rows that it changed before an error. All of
+    /// it is one call, so that nothing can come between; if it is interrupted the connection ends, and 4D rolls back.
+    /// </summary>
+    private int RunWhole(Func<int> execute)
+    {
+        var status = Command("START TRANSACTION");
+        if (status != 0)
+        {
+            return status;
+        }
+        status = execute();
+        if (status == 0)
+        {
+            status = NativeMethods.fdn_close_result(_handle);
+        }
+        if (status == 0)
+        {
+            status = Command("COMMIT TRANSACTION");
+        }
+        if (status != 0)
+        {
+            _firstError = LastError; // which ROLLBACK replaces
+            if (_firstError.Value.Code != -1 && Command("ROLLBACK TRANSACTION") != 0)
+            {
+                _lost = true; // it may still be open
+            }
+        }
+        return status;
     }
 
     internal ValueTask NextPageAsync(Page page, bool async, int timeoutSeconds, CancellationToken token)
@@ -347,9 +389,11 @@ internal sealed class Session : IDisposable
 
     /// <summary>Runs a statement that has no result.</summary>
     private ValueTask CommandAsync(string sql, bool async, int timeoutSeconds, CancellationToken token)
-        => RunAsync(() =>
-        {
-            var status = NativeMethods.fdn_execute(_handle, sql, 0, default, 0, out _);
-            return status != 0 ? status : NativeMethods.fdn_close_result(_handle);
-        }, async, timeoutSeconds, token);
+        => RunAsync(() => Command(sql), async, timeoutSeconds, token);
+
+    private int Command(string sql)
+    {
+        var status = NativeMethods.fdn_execute(_handle, sql, 0, default, 0, out _);
+        return status != 0 ? status : NativeMethods.fdn_close_result(_handle);
+    }
 }

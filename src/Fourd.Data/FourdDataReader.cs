@@ -80,7 +80,7 @@ public sealed class FourdDataReader : DbDataReader, IDbColumnSchemaGenerator
                     continue;
                 }
                 var sql = _parameters.Bind(statement, parameters);
-                var result = await _session.ExecuteAsync(sql, statement.Keyword, _parameters, _page, async, _timeout, token).ConfigureAwait(false);
+                var result = await _session.ExecuteAsync(sql, statement, _parameters, _page, async, _timeout, token).ConfigureAwait(false);
                 if (result.Columns.Length > 0)
                 {
                     if (schemaOnly && !_page.IsLast)

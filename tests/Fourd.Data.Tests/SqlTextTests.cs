@@ -34,4 +34,24 @@ public class SqlTextTests
     [InlineData("-- x\nStart Transaction", "START")]
     [InlineData("(SELECT 1)", "SELECT")]
     public void Finds_the_first_word(string sql, string keyword) => Assert.Equal(keyword, SqlText.Parse(sql)[0].Keyword);
+
+    [Theory]
+    [InlineData("UPDATE t SET a = 1", true)]
+    [InlineData(" -- SELECT\n/* INSERT */\tdelete FROM t", true)]
+    [InlineData("INSERT INTO t (a) SELECT a FROM u", true)]
+    [InlineData("insert into t /* VALUES */\nselect a FROM u", true)]
+    [InlineData("INSERT INTO t (a, b) VALUES (1, (2)), (3, 4)", true)]
+    [InlineData("INSERT INTO t (a, b) VALUES (1, ABS(2))", false)]
+    [InlineData("INSERT INTO t (a) VALUES ('(1), (2) SELECT')", false)]
+    [InlineData("INSERT INTO [SELECT] ([a) (], [VALUES]) VALUES (?, ?) -- , (3) SELECT", false)]
+    [InlineData("SELECT a FROM t WHERE b = 'UPDATE'", false)]
+    [InlineData("TRUNCATE TABLE t", false)]
+    [InlineData("CREATE TABLE t (a INT32)", false)]
+    [InlineData("START TRANSACTION", false)]
+    public void Finds_statements_that_change_several_rows(string sql, bool expected)
+    {
+        Assert.Equal(expected, Assert.Single(SqlText.Parse(sql)).ChangesRows);
+        // and does not carry it over to the next
+        Assert.Equal([true, expected, false], SqlText.Parse($"UPDATE x SET y = 1; {sql}\n; INSERT INTO t VALUES (1)").Select(s => s.ChangesRows));
+    }
 }
