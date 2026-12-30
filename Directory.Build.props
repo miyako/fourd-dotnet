@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <!-- The only place that holds the version. -->
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <Copyright>Copyright (c) 2026 Keisuke Miyako</Copyright>
     <Authors>Keisuke Miyako</Authors>
     <LangVersion>latest</LangVersion>

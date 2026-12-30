@@ -57,7 +57,7 @@ PowerShell 7.4 or later can use the provider without a project.
 `.nupkg` and writes the result of a query to a CSV file:
 
 ```powershell
-./Export-Fourd.ps1 -Package ./Fourd.Data.0.1.0.nupkg -ConnectionString 'Host=db.example.com;Username=reports;Password=secret;SslMode=VerifyFull' `
+./Export-Fourd.ps1 -Package ./Fourd.Data.0.1.1.nupkg -ConnectionString 'Host=db.example.com;Username=reports;Password=secret;SslMode=VerifyFull' `
     -Query 'SELECT ID AS id, name AS name FROM Customers' -Path customers.csv
 ```
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.1
+
+With [SQLlib_4D](https://github.com/miyako/SQLlib_4D) 2.0.2, which corrects two
+errors:
+
+- On macOS and Linux, connecting failed or damaged memory in a process that had
+  1,024 or more files or connections open.
+- On Windows, a refused connection was only reported after the connect timeout.
+
 ## 0.1.0
 
 The first version, on top of [SQLlib_4D](https://github.com/miyako/SQLlib_4D) 2.0.1.

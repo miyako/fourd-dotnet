@@ -126,4 +126,27 @@ public class ConnectionTests
         Assert.Throws<NotSupportedException>(() => command.CommandType = CommandType.StoredProcedure);
         Assert.Throws<NotSupportedException>(() => command.CreateParameter().Direction = ParameterDirection.Output);
     }
+
+    [Fact]
+    public void Connects_with_thousands_of_files_open()
+    {
+        using var server = new TestServer(scripted: true);
+        var files = new List<FileStream>();
+        try
+        {
+            for (var i = 0; i < 2000; i++)
+            {
+                files.Add(new FileStream(typeof(ConnectionTests).Assembly.Location, FileMode.Open, FileAccess.Read, FileShare.Read));
+            }
+            for (var i = 0; i < 20; i++)
+            {
+                using var connection = server.Open();
+                Assert.Equal(1, connection.Run("DELETE FROM t"));
+            }
+        }
+        finally
+        {
+            files.ForEach(file => file.Dispose());
+        }
+    }
 }
